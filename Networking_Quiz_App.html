@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network Fundamentals Quiz</title>
+<style>
+  :root {
+    --navy:  #0A1628;
+    --blue:  #1A4FBF;
+    --cyan:  #00B4D8;
+    --light: #E8F4FD;
+    --accent:#F59E0B;
+    --green: #059669;
+    --red:   #DC2626;
+    --gray:  #64748B;
+    --dark:  #1E293B;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--navy);
+    color: var(--dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+    border-bottom: 3px solid var(--cyan);
+    padding: 20px 24px 16px;
+    text-align: center;
+  }
+  header h1 { color: var(--white); font-size: 1.6rem; letter-spacing: -0.5px; }
+  header p  { color: var(--cyan);  font-size: 0.85rem; margin-top: 4px; }
+
+  /* ── Main container ── */
+  .container { width: 100%; max-width: 720px; padding: 24px 16px 60px; }
+
+  /* ── Category selector ── */
+  .cats {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 20px;
+  }
+  .cat-btn {
+    padding: 7px 16px; border-radius: 20px; border: 2px solid var(--blue);
+    background: transparent; color: var(--white); font-size: 0.82rem;
+    cursor: pointer; transition: all .2s;
+  }
+  .cat-btn:hover, .cat-btn.active {
+    background: var(--blue); color: var(--white);
+  }
+  .cat-btn.active { border-color: var(--cyan); background: var(--cyan); color: var(--navy); font-weight: 700; }
+
+  /* ── Progress ── */
+  .progress-wrap { margin-bottom: 18px; }
+  .progress-meta { display: flex; justify-content: space-between; color: var(--white); font-size: 0.82rem; margin-bottom: 6px; }
+  .progress-bar  { height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; }
+  .progress-fill { height: 100%; background: var(--cyan); border-radius: 3px; transition: width .4s ease; }
+
+  /* ── Stats row ── */
+  .stats { display: flex; gap: 10px; margin-bottom: 18px; }
+  .stat  {
+    flex: 1; background: rgba(255,255,255,0.07); border-radius: 10px;
+    padding: 10px 14px; text-align: center; border: 1px solid rgba(255,255,255,0.1);
+  }
+  .stat .val { font-size: 1.4rem; font-weight: 800; color: var(--cyan); }
+  .stat .lbl { font-size: 0.72rem; color: var(--gray); margin-top: 2px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white); border-radius: 16px;
+    padding: 28px 28px 24px; margin-bottom: 18px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+  }
+  .card-badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 12px; margin-bottom: 12px;
+    background: var(--light); color: var(--blue); text-transform: uppercase; letter-spacing: .5px;
+  }
+  .question { font-size: 1.1rem; font-weight: 700; color: var(--dark); line-height: 1.5; margin-bottom: 22px; }
+
+  /* ── Options ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    padding: 13px 18px; border-radius: 10px; border: 2px solid #E2E8F0;
+    background: #F8FAFC; cursor: pointer; font-size: 0.92rem; color: var(--dark);
+    transition: all .18s; text-align: left;
+  }
+  .option:hover:not(:disabled) { border-color: var(--blue); background: var(--light); }
+  .option.correct  { border-color: var(--green) !important; background: #D1FAE5 !important; color: #065F46; font-weight: 700; }
+  .option.wrong    { border-color: var(--red)   !important; background: #FEE2E2 !important; color: #991B1B; }
+  .option.disabled { pointer-events: none; }
+
+  /* ── Explanation ── */
+  .explanation {
+    margin-top: 16px; padding: 14px 16px; border-radius: 10px;
+    background: #EFF6FF; border-left: 4px solid var(--blue);
+    font-size: 0.88rem; color: var(--dark); line-height: 1.5;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation strong { color: var(--blue); }
+
+  /* ── Next button ── */
+  .next-btn {
+    width: 100%; padding: 14px; border-radius: 10px; border: none;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+    color: var(--white); font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: opacity .2s; display: none; margin-top: 14px;
+  }
+  .next-btn:hover { opacity: 0.9; }
+  .next-btn.show  { display: block; }
+
+  /* ── Results ── */
+  .results {
+    background: var(--white); border-radius: 16px; padding: 36px 28px;
+    text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+    display: none;
+  }
+  .results.show { display: block; }
+  .results .score-circle {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px; flex-direction: column;
+  }
+  .results .score-circle .pct { font-size: 2rem; font-weight: 900; color: var(--white); }
+  .results .score-circle .lbl { font-size: 0.72rem; color: rgba(255,255,255,.8); }
+  .results h2 { font-size: 1.4rem; color: var(--dark); margin-bottom: 8px; }
+  .results p  { color: var(--gray); font-size: 0.92rem; margin-bottom: 24px; }
+  .results .breakdown { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; }
+  .results .bk { padding: 10px 20px; border-radius: 10px; }
+  .results .bk.g { background: #D1FAE5; color: #065F46; }
+  .results .bk.r { background: #FEE2E2; color: #991B1B; }
+  .results .bk .n { font-size: 1.5rem; font-weight: 800; }
+  .results .bk .t { font-size: 0.75rem; }
+  .restart-btn {
+    padding: 13px 32px; border-radius: 10px; border: none;
+    background: var(--blue); color: var(--white); font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: background .2s; margin: 0 6px;
+  }
+  .restart-btn:hover { background: var(--navy); }
+  .restart-btn.outline {
+    background: transparent; border: 2px solid var(--blue); color: var(--blue);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Network Fundamentals Quiz</h1>
+  <p>Beginner → Intermediate &nbsp;·&nbsp; Instant feedback &nbsp;·&nbsp; Full explanations</p>
+</header>
+
+<div class="container">
+
+  <!-- Category filter -->
+  <div class="cats" id="catFilter"></div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span id="qCounter">Question 1 of 30</span>
+      <span id="qCategory"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="val" id="statCorrect">0</div><div class="lbl">Correct</div></div>
+    <div class="stat"><div class="val" id="statWrong">0</div><div class="lbl">Wrong</div></div>
+    <div class="stat"><div class="val" id="statStreak">0</div><div class="lbl">Streak 🔥</div></div>
+    <div class="stat"><div class="val" id="statPct">0%</div><div class="lbl">Score</div></div>
+  </div>
+
+  <!-- Quiz card -->
+  <div class="card" id="quizCard">
+    <div class="card-badge" id="cardBadge">OSI Model</div>
+    <div class="question" id="question"></div>
+    <div class="options"  id="options"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="score-circle">
+      <div class="pct" id="rPct">0%</div>
+      <div class="lbl">SCORE</div>
+    </div>
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+    <div class="breakdown">
+      <div class="bk g"><div class="n" id="rCorrect">0</div><div class="t">Correct</div></div>
+      <div class="bk r"><div class="n" id="rWrong">0</div><div class="t">Wrong</div></div>
+    </div>
+    <button class="restart-btn" onclick="restartQuiz()">🔄 Restart Quiz</button>
+    <button class="restart-btn outline" onclick="shuffleAndRestart()">🎲 New Order</button>
+  </div>
+
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // ── OSI MODEL ──────────────────────────────────────────────────────────
+  {
+    cat: "OSI Model",
+    q: "At which OSI layer do routers primarily operate?",
+    opts: ["Layer 1 – Physical","Layer 2 – Data Link","Layer 3 – Network","Layer 4 – Transport"],
+    ans: 2,
+    exp: "<strong>Layer 3 (Network)</strong> is where routers live. They use IP addresses to make forwarding decisions and route packets between different networks."
+  },
+  {
+    cat: "OSI Model",
+    q: "Which OSI layer is responsible for end-to-end error recovery and flow control?",
+    opts: ["Layer 2 – Data Link","Layer 3 – Network","Layer 4 – Transport","Layer 5 – Session"],
+    ans: 2,
+    exp: "<strong>Layer 4 (Transport)</strong> handles end-to-end delivery. TCP provides reliable, ordered delivery with error recovery; UDP offers speed without guarantees."
+  },
+  {
+    cat: "OSI Model",
+    q: "Switches operate primarily at which OSI layer?",
+    opts: ["Layer 1","Layer 2","Layer 3","Layer 4"],
+    ans: 1,
+    exp: "<strong>Layer 2 (Data Link)</strong> — switches use MAC addresses to forward frames. Layer 3 switches can also route, but their core switching function is Layer 2."
+  },
+  {
+    cat: "OSI Model",
+    q: "SSL/TLS encryption happens at which OSI layer?",
+    opts: ["Layer 4 – Transport","Layer 5 – Session","Layer 6 – Presentation","Layer 7 – Application"],
+    ans: 2,
+    exp: "<strong>Layer 6 (Presentation)</strong> handles data formatting, encryption, and compression. SSL/TLS provides encryption at this layer before data reaches the application."
+  },
+  {
+    cat: "OSI Model",
+    q: "What is the correct order of encapsulation as data moves DOWN the OSI stack?",
+    opts: [
+      "Data → Segment → Packet → Frame → Bits",
+      "Bits → Frame → Packet → Segment → Data",
+      "Packet → Frame → Segment → Bits → Data",
+      "Data → Packet → Segment → Bits → Frame"
+    ],
+    ans: 0,
+    exp: "Encapsulation adds headers at each layer going DOWN: <strong>Data (7-5) → Segment (4) → Packet (3) → Frame (2) → Bits (1)</strong>. The reverse (de-encapsulation) happens at the destination."
+  },
+  {
+    cat: "OSI Model",
+    q: "Which layer establishes, maintains, and terminates communication sessions between applications?",
+    opts: ["Layer 4 – Transport","Layer 5 – Session","Layer 6 – Presentation","Layer 7 – Application"],
+    ans: 1,
+    exp: "<strong>Layer 5 (Session)</strong> manages dialogue control and synchronisation between applications — it sets up, coordinates, and tears down sessions."
+  },
+
+  // ── IP & SUBNETTING ────────────────────────────────────────────────────
+  {
+    cat: "IP & Subnetting",
+    q: "How many usable host addresses are in a /28 subnet?",
+    opts: ["12","14","16","30"],
+    ans: 1,
+    exp: "A /28 has 4 host bits. 2⁴ = 16 total addresses. Subtract 2 (network + broadcast) = <strong>14 usable hosts</strong>."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "Which IP address range is reserved for APIPA (link-local)?",
+    opts: ["10.0.0.0/8","127.0.0.0/8","169.254.0.0/16","172.16.0.0/12"],
+    ans: 2,
+    exp: "<strong>169.254.0.0/16</strong> is the APIPA (Automatic Private IP Addressing) range. Devices self-assign from this range when DHCP fails — it's a sign something is wrong."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "What is the subnet mask for a /26 network?",
+    opts: ["255.255.255.192","255.255.255.224","255.255.255.240","255.255.255.128"],
+    ans: 0,
+    exp: "/26 means 26 bits are set to 1. The last octet = 11000000 in binary = <strong>192</strong>. Full mask: 255.255.255.192."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "Which of the following is a valid private IP address per RFC 1918?",
+    opts: ["11.0.0.1","172.32.0.1","192.168.200.5","200.168.1.1"],
+    ans: 2,
+    exp: "<strong>192.168.200.5</strong> falls in the 192.168.0.0/16 private range. 11.x is public, 172.32.x is outside the private range (172.16–31), and 200.x is public."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "A /30 subnet is most commonly used for what purpose?",
+    opts: ["Large enterprise LANs","Point-to-point WAN links","Server farms","Wireless guest networks"],
+    ans: 1,
+    exp: "A /30 has only 2 usable host addresses — perfect for <strong>point-to-point WAN links</strong> between two routers where you only need two IPs."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "What is 127.0.0.1 used for?",
+    opts: ["Default gateway","DNS server","Loopback / localhost","Broadcast address"],
+    ans: 2,
+    exp: "<strong>127.0.0.1</strong> is the loopback address (localhost). Traffic sent here loops back to the same device — used to test the TCP/IP stack without sending anything on the network."
+  },
+  {
+    cat: "IP & Subnetting",
+    q: "How many subnets do you get by borrowing 3 bits from a Class C address?",
+    opts: ["4","6","8","16"],
+    ans: 2,
+    exp: "Borrowing b bits gives 2<sup>b</sup> subnets. 2³ = <strong>8 subnets</strong>."
+  },
+
+  // ── PROTOCOLS & PORTS ──────────────────────────────────────────────────
+  {
+    cat: "Protocols & Ports",
+    q: "Which port does HTTPS use?",
+    opts: ["80","8080","443","8443"],
+    ans: 2,
+    exp: "<strong>Port 443</strong> is the standard port for HTTPS (HTTP over TLS/SSL). Port 80 is plain HTTP."
+  },
+  {
+    cat: "Protocols & Ports",
+    q: "DNS uses which transport protocol by default for standard queries?",
+    opts: ["TCP only","UDP only","UDP (queries) / TCP (zone transfers & large responses)","ICMP"],
+    ans: 2,
+    exp: "DNS primarily uses <strong>UDP port 53</strong> for speed. It switches to <strong>TCP port 53</strong> for zone transfers or responses larger than 512 bytes."
+  },
+  {
+    cat: "Protocols & Ports",
+    q: "Which protocol automatically assigns IP addresses to devices on a network?",
+    opts: ["DNS","ARP","DHCP","NTP"],
+    ans: 2,
+    exp: "<strong>DHCP (Dynamic Host Configuration Protocol)</strong> automatically provides IP addresses, subnet masks, default gateways, and DNS server info. It uses ports 67 (server) and 68 (client)."
+  },
+  {
+    cat: "Protocols & Ports",
+    q: "What is the key difference between TCP and UDP?",
+    opts: [
+      "TCP is faster; UDP is more reliable",
+      "TCP is connection-oriented and reliable; UDP is connectionless and faster",
+      "TCP uses port numbers; UDP does not",
+      "TCP works at Layer 3; UDP works at Layer 4"
+    ],
+    ans: 1,
+    exp: "<strong>TCP</strong> performs a 3-way handshake, guarantees delivery, and retransmits lost segments. <strong>UDP</strong> skips all that for raw speed — ideal for streaming and gaming where some loss is acceptable."
+  },
+  {
+    cat: "Protocols & Ports",
+    q: "SSH operates on which port and provides what advantage over Telnet?",
+    opts: [
+      "Port 21 — faster transfers",
+      "Port 22 — encrypted communication",
+      "Port 23 — compressed data",
+      "Port 25 — email support"
+    ],
+    ans: 1,
+    exp: "<strong>SSH on port 22</strong> encrypts all traffic, making it safe for remote management. Telnet (port 23) sends everything in plaintext — credentials and all."
+  },
+  {
+    cat: "Protocols & Ports",
+    q: "What does the TCP 3-way handshake sequence look like?",
+    opts: ["ACK → SYN → SYN-ACK","SYN → SYN-ACK → ACK","SYN → ACK → SYN-ACK","SYN-ACK → SYN → ACK"],
+    ans: 1,
+    exp: "<strong>SYN → SYN-ACK → ACK</strong>: Client sends SYN, server replies SYN-ACK, client confirms with ACK. Connection established — now data can flow."
+  },
+
+  // ── SWITCHING & VLANs ──────────────────────────────────────────────────
+  {
+    cat: "Switching & VLANs",
+    q: "What is the purpose of a VLAN?",
+    opts: [
+      "Increase physical cable length",
+      "Segment a network logically without needing separate physical switches",
+      "Replace the need for a router entirely",
+      "Encrypt traffic between switches"
+    ],
+    ans: 1,
+    exp: "<strong>VLANs</strong> create logical network segments on a physical switch. Different VLANs cannot communicate without a Layer 3 device (router or Layer 3 switch), improving security and reducing broadcast domains."
+  },
+  {
+    cat: "Switching & VLANs",
+    q: "What type of port carries traffic for multiple VLANs between switches?",
+    opts: ["Access port","Trunk port","Native port","Hybrid port"],
+    ans: 1,
+    exp: "<strong>Trunk ports</strong> use 802.1Q tagging to carry multiple VLANs simultaneously. <strong>Access ports</strong> belong to a single VLAN and connect to end devices like PCs."
+  },
+  {
+    cat: "Switching & VLANs",
+    q: "What problem does Spanning Tree Protocol (STP) solve?",
+    opts: [
+      "Slow routing convergence",
+      "Layer 2 broadcast storms caused by switching loops",
+      "IP address exhaustion",
+      "Wireless interference"
+    ],
+    ans: 1,
+    exp: "Without STP, redundant switch links cause <strong>Layer 2 loops</strong> — frames circulate endlessly, causing broadcast storms that crash the network. STP blocks redundant paths to prevent this."
+  },
+  {
+    cat: "Switching & VLANs",
+    q: "How does a switch decide which port to forward a frame to?",
+    opts: [
+      "It broadcasts to all ports every time",
+      "It uses the destination IP address",
+      "It looks up the destination MAC in its CAM table",
+      "It asks the router for instructions"
+    ],
+    ans: 2,
+    exp: "Switches maintain a <strong>CAM (Content Addressable Memory) table</strong> mapping MAC addresses to ports. When a frame arrives, the switch looks up the destination MAC and forwards only to that port — unlike a hub which floods all ports."
+  },
+
+  // ── ROUTING ────────────────────────────────────────────────────────────
+  {
+    cat: "Routing",
+    q: "Which routing protocol has the lowest Administrative Distance (most trusted dynamic protocol)?",
+    opts: ["OSPF (110)","RIP (120)","EIGRP (90)","IS-IS (115)"],
+    ans: 2,
+    exp: "<strong>EIGRP has AD 90</strong> — the lowest among common dynamic routing protocols. Lower AD = more trusted. OSPF is 110, IS-IS is 115, RIP is 120."
+  },
+  {
+    cat: "Routing",
+    q: "What is a default route (0.0.0.0/0)?",
+    opts: [
+      "A route to the DNS server",
+      "The gateway of last resort — used when no specific route matches",
+      "A static route to the ISP only",
+      "A route that blocks all unknown traffic"
+    ],
+    ans: 1,
+    exp: "<strong>0.0.0.0/0</strong> is the default route — it matches any destination. When a router has no specific route for a packet's destination, it uses this 'gateway of last resort' to forward traffic."
+  },
+  {
+    cat: "Routing",
+    q: "OSPF uses which algorithm to calculate the best path?",
+    opts: ["Bellman-Ford","Distance Vector","Dijkstra (SPF)","DUAL"],
+    ans: 2,
+    exp: "OSPF uses <strong>Dijkstra's Shortest Path First (SPF)</strong> algorithm to build a complete map of the network and calculate loop-free paths. EIGRP uses DUAL; RIP uses Bellman-Ford."
+  },
+  {
+    cat: "Routing",
+    q: "What is the Administrative Distance of a directly connected route?",
+    opts: ["0","1","5","10"],
+    ans: 0,
+    exp: "A <strong>directly connected route has AD 0</strong> — it is the most trusted source because the router has direct physical proof of connectivity. Static routes are AD 1."
+  },
+
+  // ── SECURITY ───────────────────────────────────────────────────────────
+  {
+    cat: "Security",
+    q: "What does the 'C' in the CIA security triad stand for?",
+    opts: ["Cryptography","Confidentiality","Connectivity","Compliance"],
+    ans: 1,
+    exp: "CIA = <strong>Confidentiality, Integrity, Availability</strong>. Confidentiality ensures data is accessible only to authorised parties. Integrity means data hasn't been tampered with. Availability means systems are accessible when needed."
+  },
+  {
+    cat: "Security",
+    q: "An extended ACL should be placed as close to the _____ as possible.",
+    opts: ["Destination","Source","Core switch","Internet edge"],
+    ans: 1,
+    exp: "Extended ACLs filter on both source and destination — placing them close to the <strong>source</strong> prevents unwanted traffic from traversing the network unnecessarily, saving bandwidth."
+  },
+  {
+    cat: "Security",
+    q: "Which attack floods a target with traffic from many sources to make it unavailable?",
+    opts: ["Phishing","Man-in-the-Middle","DDoS","ARP Spoofing"],
+    ans: 2,
+    exp: "A <strong>DDoS (Distributed Denial of Service)</strong> attack uses many compromised machines (a botnet) to overwhelm a target with traffic, exhausting its resources and making it unavailable to legitimate users."
+  },
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let questions = [];
+let current   = 0;
+let correct   = 0;
+let wrong     = 0;
+let streak    = 0;
+let answered  = false;
+let activeCategory = "All";
+
+const CATS = ["All", ...new Set(ALL_QUESTIONS.map(q => q.cat))];
+
+// ── Init ───────────────────────────────────────────────────────────────────
+function init() {
+  // Build category buttons
+  const cf = document.getElementById("catFilter");
+  cf.innerHTML = "";
+  CATS.forEach(cat => {
+    const b = document.createElement("button");
+    b.className = "cat-btn" + (cat === activeCategory ? " active" : "");
+    b.textContent = cat;
+    b.onclick = () => {
+      activeCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      restartQuiz();
+    };
+    cf.appendChild(b);
+  });
+  restartQuiz();
+}
+
+function restartQuiz() {
+  questions = (activeCategory === "All" ? [...ALL_QUESTIONS] : ALL_QUESTIONS.filter(q => q.cat === activeCategory));
+  shuffleArray(questions);
+  current = 0; correct = 0; wrong = 0; streak = 0; answered = false;
+  document.getElementById("results").classList.remove("show");
+  document.getElementById("quizCard").style.display = "block";
+  updateStats();
+  renderQuestion();
+}
+
+function shuffleAndRestart() { restartQuiz(); }
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  if (current >= questions.length) { showResults(); return; }
+  answered = false;
+  const q = questions[current];
+
+  document.getElementById("cardBadge").textContent = q.cat;
+  document.getElementById("question").textContent  = q.q;
+  document.getElementById("qCounter").textContent  = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById("qCategory").textContent = q.cat;
+  document.getElementById("progressFill").style.width = `${(current / questions.length) * 100}%`;
+  document.getElementById("explanation").className  = "explanation";
+  document.getElementById("explanation").innerHTML  = "";
+  document.getElementById("nextBtn").className      = "next-btn";
+
+  // Shuffle option order
+  const indices = q.opts.map((_,i) => i);
+  shuffleArray(indices);
+  const correctIdx = indices.indexOf(q.ans);
+
+  const optDiv = document.getElementById("options");
+  optDiv.innerHTML = "";
+  indices.forEach((origIdx, displayIdx) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = q.opts[origIdx];
+    btn.dataset.origIdx = origIdx;
+    btn.dataset.isCorrect = (origIdx === q.ans);
+    btn.onclick = () => selectAnswer(btn, origIdx === q.ans, q.exp);
+    optDiv.appendChild(btn);
+  });
+}
+
+function selectAnswer(btn, isCorrect, exp) {
+  if (answered) return;
+  answered = true;
+
+  // Mark all buttons
+  document.querySelectorAll(".option").forEach(b => {
+    b.classList.add("disabled");
+    if (b.dataset.isCorrect === "true") b.classList.add("correct");
+  });
+  if (!isCorrect) btn.classList.add("wrong");
+
+  if (isCorrect) { correct++; streak++; }
+  else           { wrong++;   streak = 0; }
+
+  const expDiv = document.getElementById("explanation");
+  expDiv.innerHTML = exp;
+  expDiv.classList.add("show");
+  document.getElementById("nextBtn").classList.add("show");
+  updateStats();
+}
+
+function nextQuestion() {
+  current++;
+  renderQuestion();
+}
+
+function updateStats() {
+  document.getElementById("statCorrect").textContent = correct;
+  document.getElementById("statWrong").textContent   = wrong;
+  document.getElementById("statStreak").textContent  = streak;
+  const total = correct + wrong;
+  document.getElementById("statPct").textContent = total > 0 ? Math.round(correct/total*100)+"%" : "0%";
+}
+
+function showResults() {
+  document.getElementById("quizCard").style.display = "none";
+  const res = document.getElementById("results");
+  res.classList.add("show");
+
+  const total = questions.length;
+  const pct   = Math.round(correct / total * 100);
+  document.getElementById("rPct").textContent     = pct + "%";
+  document.getElementById("rCorrect").textContent = correct;
+  document.getElementById("rWrong").textContent   = wrong;
+  document.getElementById("progressFill").style.width = "100%";
+  document.getElementById("qCounter").textContent = `Quiz Complete!`;
+
+  let title, sub;
+  if      (pct >= 90) { title = "🏆 Outstanding!";      sub = "You really know your networking. CCNA-ready!"; }
+  else if (pct >= 75) { title = "💪 Great work!";        sub = "Solid foundation — review the ones you missed and you'll ace the exam."; }
+  else if (pct >= 60) { title = "📚 Good progress!";     sub = "Keep practising — focus on the topics where you made mistakes."; }
+  else                { title = "🔄 Keep at it!";         sub = "Review the study guide and try again — every attempt builds knowledge!"; }
+
+  document.getElementById("rTitle").textContent = title;
+  document.getElementById("rSub").textContent   = sub;
+}
+
+// ── Start ──────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
